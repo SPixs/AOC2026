@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Script pour compiler et exécuter un jour AOC 2027
+# Script pour compiler et exécuter un jour AOC 2026
 # Usage: ./run.sh <day_number>
 # Exemple: ./run.sh 1
 
@@ -13,8 +13,8 @@ fi
 DAY=$1
 DAY_PADDED=$(printf "%02d" $DAY)
 
-CLASS="aoc2027.days.Day${DAY_PADDED}"
-SRC_FILE="src/aoc2027/days/Day${DAY_PADDED}.java"
+CLASS="aoc2026.days.Day${DAY_PADDED}"
+SRC_FILE="src/aoc2026/days/Day${DAY_PADDED}.java"
 
 if [ ! -f "$SRC_FILE" ]; then
     echo "Error: $SRC_FILE does not exist"
@@ -26,14 +26,14 @@ echo "=== Compiling Day $DAY ==="
 cd src
 
 # Compiler les utilitaires si nécessaire
-if [ ! -f "aoc2027/utils/Point2D.class" ] || \
-   [ "aoc2027/utils/Point2D.java" -nt "aoc2027/utils/Point2D.class" ]; then
+if [ ! -f "aoc2026/utils/Point2D.class" ] || \
+   [ "aoc2026/utils/Point2D.java" -nt "aoc2026/utils/Point2D.class" ]; then
     echo "Compiling utilities..."
-    javac aoc2027/utils/*.java
+    javac aoc2026/utils/*.java
 fi
 
 # Compiler le jour
-javac aoc2027/days/Day${DAY_PADDED}.java
+javac aoc2026/days/Day${DAY_PADDED}.java
 
 if [ $? -ne 0 ]; then
     echo "Compilation failed!"

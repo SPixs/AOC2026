@@ -1,12 +1,12 @@
-package aoc2027.days;
+package aoc2026.days;
 
-import aoc2027.utils.*;
+import aoc2026.utils.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Advent of Code 2027 - Day XX
- * https://adventofcode.com/2027/day/XX
+ * Advent of Code 2026 - Day XX
+ * https://adventofcode.com/2026/day/XX
  */
 public class DayXX {
 

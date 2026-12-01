@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Script pour créer les fichiers d'un nouveau jour AOC 2027
+# Script pour créer les fichiers d'un nouveau jour AOC 2026
 # Usage: ./newday.sh <day_number>
 # Exemple: ./newday.sh 1
 
@@ -13,7 +13,7 @@ fi
 DAY=$1
 DAY_PADDED=$(printf "%02d" $DAY)
 
-SRC_FILE="src/aoc2027/days/Day${DAY_PADDED}.java"
+SRC_FILE="src/aoc2026/days/Day${DAY_PADDED}.java"
 INPUT_FILE="input/input_day${DAY_PADDED}.txt"
 
 # Vérifier si le fichier existe déjà
@@ -27,6 +27,7 @@ if [ -f "$SRC_FILE" ]; then
 fi
 
 # Créer le fichier source depuis le template
+mkdir -p "$(dirname "$SRC_FILE")"
 sed -e "s/DayXX/Day${DAY_PADDED}/g" \
     -e "s/Day XX/Day ${DAY}/g" \
     -e "s/day\/XX/day\/${DAY}/g" \
@@ -49,7 +50,7 @@ echo ""
 echo "Next steps:"
 echo "  1. Copy your puzzle input to $INPUT_FILE"
 echo "  2. Open $SRC_FILE and implement solvePart1/solvePart2"
-echo "  3. Run: cd src && javac aoc2027/days/Day${DAY_PADDED}.java && java aoc2027.days.Day${DAY_PADDED}"
+echo "  3. Run: cd src && javac aoc2026/days/Day${DAY_PADDED}.java && java aoc2026.days.Day${DAY_PADDED}"
 echo ""
 echo "Or with the run script:"
 echo "  ./run.sh ${DAY}"

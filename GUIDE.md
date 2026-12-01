@@ -1,13 +1,13 @@
-# Advent of Code 2027
+# Advent of Code 2026
 
-Solutions Java pour [Advent of Code 2027](https://adventofcode.com/2027).
+Solutions Java pour [Advent of Code 2026](https://adventofcode.com/2026).
 
 ## Structure du projet
 
 ```
-AOC2027/
+AOC2026/
 ├── src/
-│   └── aoc2027/
+│   └── aoc2026/
 │       ├── days/          # Solutions par jour (Day01.java, Day02.java, ...)
 │       └── utils/         # Bibliothèque d'utilitaires réutilisables
 ├── input/                 # Fichiers input (input_day01.txt, ...)
@@ -26,7 +26,7 @@ AOC2027/
 ```
 
 Crée:
-- `src/aoc2027/days/Day01.java` (depuis template)
+- `src/aoc2026/days/Day01.java` (depuis template)
 - `input/input_day01.txt` (vide)
 
 ### 2. Copier l'input
@@ -35,7 +35,7 @@ Coller votre puzzle input dans `input/input_day01.txt`
 
 ### 3. Implémenter la solution
 
-Éditer `src/aoc2027/days/Day01.java`:
+Éditer `src/aoc2026/days/Day01.java`:
 - `solvePart1()` pour la partie 1
 - `solvePart2()` pour la partie 2
 
@@ -273,7 +273,7 @@ long solve(State state) {
 ## Exécution depuis Eclipse
 
 1. Importer le projet: File → Import → Existing Projects into Workspace
-2. Sélectionner le dossier `AOC2027`
+2. Sélectionner le dossier `AOC2026`
 3. Run As → Java Application sur le fichier `DayXX.java`
 
 ## Exécution en ligne de commande
@@ -284,9 +284,9 @@ long solve(State state) {
 
 # Ou manuellement
 cd src
-javac aoc2027/utils/*.java aoc2027/days/Day01.java
+javac aoc2026/utils/*.java aoc2026/days/Day01.java
 cd ..
-java -cp src aoc2027.days.Day01
+java -cp src aoc2026.days.Day01
 ```
 
 ## Tips
@@ -299,6 +299,6 @@ java -cp src aoc2027.days.Day01
 
 ## Ressources
 
-- [Advent of Code 2027](https://adventofcode.com/2027)
+- [Advent of Code 2026](https://adventofcode.com/2026)
 - [Reddit r/adventofcode](https://www.reddit.com/r/adventofcode/)
 - [AOC Subreddit Solutions Megathread](https://www.reddit.com/r/adventofcode/wiki/solution_megathreads)

@@ -1,4 +1,4 @@
-package aoc2027.utils;
+package aoc2026.utils;
 
 import java.util.*;
 import java.util.function.Function;
