@@ -11,7 +11,7 @@ Advent of Code is a series of small programming puzzles for a variety of skill l
 
 | Day | Part 1 | Part 2 | Title |
 |-----|--------|--------|-------|
-| 01  |        |        | |
+| 01  | :star: | :star: | Dusty Shed |
 | 02  |        |        | |
 | 03  |        |        | |
 | 04  |        |        | |
