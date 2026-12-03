@@ -13,7 +13,7 @@ Advent of Code is a series of small programming puzzles for a variety of skill l
 |-----|--------|--------|-------|
 | 01  | :star: | :star: | Dusty Shed |
 | 02  | :star: | :star: | Fulminating Farmland |
-| 03  |        |        | |
+| 03  | :star: | :star: | Foggy Forest |
 | 04  |        |        | |
 | 05  |        |        | |
 | 06  |        |        | |
