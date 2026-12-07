@@ -62,4 +62,8 @@ public class DayXX {
     //
     // Parsing regex:
     //   InputReader.match(line, "(\\w+) (\\d+)").ifPresent(groups -> {...});
+    //
+    // Graphe non orienté (degrés, distances, composantes) ou orienté (racines, SCC, tri topologique):
+    //   UndirectedGraph<String> graph = new UndirectedGraph<>();  graph.addEdge(a, b);
+    //   DirectedGraph<String> dag = new DirectedGraph<>();        dag.addEdge(from, to);
 }

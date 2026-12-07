@@ -116,6 +116,54 @@ Set<Point2D> region = Graph.floodFill(grid, start, c -> c != '#');
 Map<Point2D, Long> distances = Graph.bfsAll(start, pos -> grid.getNeighbors4(pos));
 ```
 
+### UndirectedGraph / Node (graphe non orienté explicite)
+"1-2" = "2-1" : chaque arête est stockée dans les deux sens, les doublons sont ignorés.
+
+```java
+UndirectedGraph<Integer> g = new UndirectedGraph<>();
+g.addEdge(1, 2);                       // false si l'arête existe déjà
+g.addEdges(1, List.of(3, 4));  UndirectedGraph.fromMap(adjacence);
+Node<Integer> n = g.get(12);  n.neighbors(); n.neighborIds(); n.degree();
+g.size(); g.edgeCount(); g.degree(12); g.nodesWithDegree(2); g.degreeHistogram();  // {2=4, 3=12, 4=9}
+Map<Integer, Integer> dist = g.distancesFrom(12);   // BFS
+List<Integer> path = g.shortestPath(12, 40);         // [12, ..., 40]
+g.eccentricity(12);                    // distance au nœud le plus éloigné
+g.connectedComponents(); g.isConnected(); g.hasCycle();
+long steps = Graph.bfs(12, x -> x == 40, g::neighborIds);   // les algos de Graph marchent avec g::neighborIds
+```
+
+### DirectedGraph / Node (graphe orienté explicite)
+Graphe stocké en mémoire, fait de `Node<T>` (identifiant, enfants, parents). Gère les cycles. L'ordre de l'input est conservé.
+
+```java
+// Construction (le parsing reste dans le DayXX, avec InputReader.match)
+DirectedGraph<Integer> g = new DirectedGraph<>();
+g.addEdge(1, 2);  g.addEdges(1, List.of(3, 4));  DirectedGraph.fromMap(adjacence);  g.reversed();
+
+// Nœuds
+Node<Integer> n = g.get(12);          // null si absent (g.node(id) le crée)
+n.children(); n.parents(); n.childIds(); n.inDegree(); n.outDegree(); n.isRoot(); n.isLeaf();
+g.size(); g.edgeCount(); g.roots(); g.leaves(); g.ids(); for (Node<Integer> x : g) {...}
+
+// Accessibilité
+g.descendants(12); g.ancestors(12); g.canReach(12, 40);
+Map<Integer, Long> dist = g.distancesFrom(12);   // BFS
+Map<Integer, Integer> depth = g.depths();        // distance mini depuis une racine
+long steps = Graph.bfs(12, x -> x == 40, g::childIds);   // les algos de Graph marchent avec g::childIds
+
+// Cycles, ordre
+g.isAcyclic(); g.findCycle();          // Optional<List<T>> : [a, b, ..., z] et z -> a
+List<Integer> order = g.topologicalOrder();   // exception si cycle
+
+// Composantes fortement connexes (Tarjan itératif, en ordre topologique)
+List<List<Integer>> sccs = g.stronglyConnectedComponents();
+var cond = g.condensation();           // cond.dag() est toujours acyclique
+cond.componentOf(12); cond.cycles(); cond.dag().topologicalOrder();
+
+// Chemins (graphe acyclique depuis from, sinon passer par condensation())
+long paths = g.countPaths(1, 40);
+```
+
 ### InputReader
 Parsing des fichiers input.
 

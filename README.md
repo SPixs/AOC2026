@@ -26,4 +26,4 @@ Advent of Code is a series of small programming puzzles for a variety of skill l
 
 ## Utils
 
-I'm using a utility library to speed up solving (Point2D/3D, Direction, Grid, Graph, InputReader, MathUtils, Range, Memo, StringUtils). See [GUIDE.md](GUIDE.md) for documentation.
+I'm using a utility library to speed up solving (Point2D/3D, Direction, Grid, Graph, DirectedGraph/UndirectedGraph/Node, InputReader, MathUtils, Range, Memo, StringUtils). See [GUIDE.md](GUIDE.md) for documentation.
