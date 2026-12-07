@@ -207,7 +207,7 @@ int m = MathUtils.mod(-3, 5);         // 2 (pas -3)
 // Exponentiation modulaire
 long p = MathUtils.modPow(2, 10, 1000);  // 24
 
-// Système linéaire 2x2 (règle de Cramer)
+// Système linéaire 2x2 (règle de Cramer, solution entière ou null) ; au-delà : LinearSystem
 long[] xy = MathUtils.solveLinear2x2(a1, b1, c1, a2, b2, c2);
 
 // Chinese Remainder Theorem
@@ -215,6 +215,23 @@ long x = MathUtils.crt(remainders, moduli);
 
 // Combinatoire
 long c = MathUtils.binomial(10, 3);   // 120
+```
+
+### LinearSystem (systèmes d'équations linéaires)
+Inconnues nommées (String, Integer...), plusieurs seconds membres résolus ensemble (ex. x et y), pivot de Gauss-Jordan en double.
+Accepte trop ou pas assez d'équations : la solution dit quelles inconnues sont déterminées et si le système est cohérent.
+
+```java
+LinearSystem<String> sys = new LinearSystem<>(2);           // 2 seconds membres (ex. x et y)
+sys.equation().plus("A", 2).minus("B").equalsTo(10, 4);     // 2A - B = (10, 4)
+sys.equation().plus("B").equalsTo(2, 2);                    //      B = (2, 2)
+sys.addEquation(Map.of("C", 1, "A", -1), 5, 5);             //  C - A = (5, 5)
+LinearSystem.Solution<String> sol = sys.solve();
+sol.isConsistent(); sol.rank();                             // false si les équations se contredisent
+sol.isDetermined("C"); sol.determined(); sol.undetermined();
+sol.value("C", 0);                                          // 11.0
+sol.longValue("C", 1);                                      // 8 (arrondi : calcul en double)
+double[] x = LinearSystem.solve(matrice, secondMembre);     // A.x = b classique, null si pas de solution unique
 ```
 
 ### Range

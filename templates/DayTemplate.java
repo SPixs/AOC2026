@@ -66,4 +66,8 @@ public class DayXX {
     // Graphe non orienté (degrés, distances, composantes) ou orienté (racines, SCC, tri topologique):
     //   UndirectedGraph<String> graph = new UndirectedGraph<>();  graph.addEdge(a, b);
     //   DirectedGraph<String> dag = new DirectedGraph<>();        dag.addEdge(from, to);
+    //
+    // Système d'équations linéaires (inconnues nommées, x et y ensemble):
+    //   LinearSystem<String> sys = new LinearSystem<>(2);  sys.equation().plus("A", 2).minus("B").equalsTo(10, 4);
+    //   LinearSystem.Solution<String> sol = sys.solve();  sol.longValue("A", 0);
 }
