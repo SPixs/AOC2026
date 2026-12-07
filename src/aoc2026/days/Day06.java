@@ -95,20 +95,20 @@ public class Day06 {
         int b = corners.stream().filter(c -> dA.get(c) == width).findFirst().orElseThrow();
         Map<Integer, Integer> dB = graph.distancesFrom(b);
 
-        Point2D p1 = local(dA, dB, width, 1);
-        Point2D p2 = local(dA, dB, width, 2);
-        Point2D p3 = local(dA, dB, width, 3);
-        Point2D q = local(dA, dB, width, 2026);
+        Point2D p1 = local(dA, dB, width, 1); // p1 dans le rep local
+        Point2D u = local(dA, dB, width, 2).subtract(p1);      // 1->2 dans le rep local
+        Point2D v = local(dA, dB, width, 3).subtract(p1);      // 1->3 dans le rep local
+        Point2D w = local(dA, dB, width, 2026).subtract(p1);   // 1->2026 dans le rep local
+        Point2D U = new Point2D(29 - 47, 59 - 30);             // 1->2 dans l'énoncé
+        Point2D V = new Point2D(56 - 47, 35 - 30);             // 1->3 dans l'énoncé
 
-        // Cramer
-        Point2D u = p2.subtract(p1), v = p3.subtract(p1), w = q.subtract(p1);
-        double det = u.x*v.y-u.y*v.x;
-        double s = (w.x*v.y-w.y*v.x)/det;
-        double t = (u.x*w.y-u.y*w.x)/det;
+        // Matrice M telle que M.u = U et M.v = V 
+        long[] row1 = MathUtils.solveLinear2x2(u.x, u.y, U.x, v.x, v.y, V.x);
+        long[] row2 = MathUtils.solveLinear2x2(u.x, u.y, U.y, v.x, v.y, V.y);
 
-        double x = 47+s*(29-47)+t*(56-47);
-        double y = 30+s*(59-30)+t*(35-30);
-        return new Point2D((int)x, (int)y);
+        long x = 47+row1[0]*w.x + row1[1]*w.y;
+        long y = 30+row2[0]*w.x + row2[1]*w.y;
+        return new Point2D((int) x, (int) y);
     }
 
     private static Point2D local(Map<Integer, Integer> dA, Map<Integer, Integer> dB, int width, int n) {
