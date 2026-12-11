@@ -139,6 +139,7 @@ Graphe stocké en mémoire, fait de `Node<T>` (identifiant, enfants, parents). G
 // Construction (le parsing reste dans le DayXX, avec InputReader.match)
 DirectedGraph<Integer> g = new DirectedGraph<>();
 g.addEdge(1, 2);  g.addEdges(1, List.of(3, 4));  DirectedGraph.fromMap(adjacence);  g.reversed();
+// addEdge renvoie false si l'arc existe déjà (pas d'arcs multiples, comme UndirectedGraph)
 
 // Nœuds
 Node<Integer> n = g.get(12);          // null si absent (g.node(id) le crée)
@@ -147,7 +148,7 @@ g.size(); g.edgeCount(); g.roots(); g.leaves(); g.ids(); for (Node<Integer> x : 
 
 // Accessibilité
 g.descendants(12); g.ancestors(12); g.canReach(12, 40);
-Map<Integer, Long> dist = g.distancesFrom(12);   // BFS
+Map<Integer, Integer> dist = g.distancesFrom(12);   // BFS (vide si 12 est absent)
 Map<Integer, Integer> depth = g.depths();        // distance mini depuis une racine
 long steps = Graph.bfs(12, x -> x == 40, g::childIds);   // les algos de Graph marchent avec g::childIds
 
@@ -174,7 +175,9 @@ String content = InputReader.readAll("input/input_day01.txt");
 
 // Extraction de nombres
 List<Integer> nums = InputReader.extractInts("x=42, y=-7");  // [42, -7]
-int first = InputReader.extractInt(line);
+int first = InputReader.extractInt(line);   long firstL = InputReader.extractLong(line);
+// Attention : extractInts/extractLongs lisent "3-5" comme [3, -5] ; pour des intervalles :
+List<Long> bounds = InputReader.extractNaturals("3-5,10-20");  // [3, 5, 10, 20]
 
 // Parsing délimité
 List<Integer> parts = InputReader.parseInts("1,2,3", ",");  // [1, 2, 3]
@@ -204,14 +207,20 @@ long l = MathUtils.lcm(4L, 6L, 8L);   // 24
 // Modulo positif (jamais négatif)
 int m = MathUtils.mod(-3, 5);         // 2 (pas -3)
 
-// Exponentiation modulaire
+// Arithmétique modulaire sans débordement, même pour un module proche de Long.MAX_VALUE
 long p = MathUtils.modPow(2, 10, 1000);  // 24
+long q = MathUtils.mulMod(a, b, m);      // (a * b) mod m
+long inv = MathUtils.modInverse(3, 10);  // 7 (tout module, exception si non inversible)
 
 // Système linéaire 2x2 (règle de Cramer, solution entière ou null) ; au-delà : LinearSystem
 long[] xy = MathUtils.solveLinear2x2(a1, b1, c1, a2, b2, c2);
 
 // Chinese Remainder Theorem
 long x = MathUtils.crt(remainders, moduli);
+long y = MathUtils.crt(a1, m1, a2, m2);  // x ≡ a1 (mod m1), x ≡ a2 (mod m2)
+
+// Programmation linéaire : minimise c'x (ou sum(x)) sous Ax = b, x >= 0 ; null si infaisable ou non borné
+double[] sol = MathUtils.simplex(A, b, c);
 
 // Combinatoire
 long c = MathUtils.binomial(10, 3);   // 120
@@ -238,14 +247,17 @@ double[] x = LinearSystem.solve(matrice, secondMembre);     // A.x = b classique
 Manipulation d'intervalles.
 
 ```java
-Range r1 = new Range(10, 20);         // [10..20] inclusif
+Range r1 = new Range(10, 20);         // [10..20] inclusif, jamais vide (start <= end)
 Range r2 = Range.ofLength(10, 5);     // [10..14]
 
 r1.contains(15);                      // true
 r1.overlaps(r2);                      // true
 r1.intersection(r2);                  // Optional<[10..14]>
 r1.subtract(r2);                      // [[15..20]]
-r1.shift(100);                        // [110..120]
+r1.shift(100);                        // [110..120]  image de x -> x + 100
+r1.reflect(100);                      // [80..90]    image de x -> 100 - x (bornes échangées)
+r1.atMost(15);                        // Optional<[10..15]>  partie <= 15
+r1.atLeast(15);                       // Optional<[15..20]>  partie >= 15
 
 // Fusion de ranges
 List<Range> merged = Range.merge(ranges);
@@ -253,7 +265,7 @@ long coverage = Range.totalCoverage(ranges);
 ```
 
 ### Memo
-Mémoïsation pour récursion.
+Mémoïsation pour récursion (la fonction mémoïsée peut s'appeler elle-même).
 
 ```java
 // Mémoïser une fonction
@@ -271,6 +283,8 @@ Manipulation de strings.
 
 ```java
 long count = StringUtils.count("hello", 'l');     // 2
+long subs = StringUtils.count("abab", "ab");      // 2 (countOverlapping pour compter avec chevauchement)
+String rot = StringUtils.rotateLeft("abcd", -1);  // "dabc" (n négatif : vers la droite)
 String rev = StringUtils.reverse("hello");        // "olleh"
 boolean unique = StringUtils.allUnique("abc");    // true
 List<String> chunks = StringUtils.chunk("abcdef", 2);  // ["ab", "cd", "ef"]

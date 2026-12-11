@@ -6,6 +6,9 @@ import java.util.function.*;
 
 /**
  * Utilitaires de mémoïsation pour les calculs récursifs.
+ * Les caches ne passent pas par computeIfAbsent : une fonction mémoïsée peut donc s'appeler
+ * elle-même (HashMap lèverait ConcurrentModificationException, ConcurrentHashMap
+ * IllegalStateException "Recursive update").
  */
 public class Memo {
 
@@ -14,15 +17,22 @@ public class Memo {
      */
     public static <T, R> Function<T, R> memoize(Function<T, R> function) {
         Map<T, R> cache = new HashMap<>();
-        return input -> cache.computeIfAbsent(input, function);
+        return input -> computeWithMemo(input, cache, function);
     }
 
     /**
-     * Mémoïse une fonction à un argument (thread-safe).
+     * Mémoïse une fonction à un argument (thread-safe ; une valeur peut être calculée
+     * deux fois en cas de course, le résultat reste le même). Les résultats null ne sont pas mis en cache.
      */
     public static <T, R> Function<T, R> memoizeConcurrent(Function<T, R> function) {
         Map<T, R> cache = new ConcurrentHashMap<>();
-        return input -> cache.computeIfAbsent(input, function);
+        return input -> {
+            R cached = cache.get(input);
+            if (cached != null) return cached;
+            R result = function.apply(input);
+            if (result != null) cache.putIfAbsent(input, result);
+            return result;
+        };
     }
 
     /**
@@ -30,7 +40,7 @@ public class Memo {
      */
     public static <T, U, R> BiFunction<T, U, R> memoize(BiFunction<T, U, R> function) {
         Map<Pair<T, U>, R> cache = new HashMap<>();
-        return (t, u) -> cache.computeIfAbsent(new Pair<>(t, u), p -> function.apply(p.first, p.second));
+        return (t, u) -> computeWithMemo(new Pair<>(t, u), cache, p -> function.apply(p.first, p.second));
     }
 
     /**
@@ -52,11 +62,11 @@ public class Memo {
         private final Map<K, V> cache = new HashMap<>();
 
         public V get(K key, Supplier<V> compute) {
-            return cache.computeIfAbsent(key, k -> compute.get());
+            return computeWithMemo(key, cache, k -> compute.get());
         }
 
         public V get(K key, Function<K, V> compute) {
-            return cache.computeIfAbsent(key, compute);
+            return computeWithMemo(key, cache, compute);
         }
 
         public void put(K key, V value) {

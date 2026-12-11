@@ -98,7 +98,7 @@ public class Point3D implements Comparable<Point3D> {
         );
     }
 
-    public static Point3D ORIGIN = new Point3D(0, 0, 0);
+    public static final Point3D ORIGIN = new Point3D(0, 0, 0);
 
     // Conversion
     public Point2D toPoint2D() {

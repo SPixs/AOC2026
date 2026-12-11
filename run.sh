@@ -25,9 +25,12 @@ fi
 echo "=== Compiling Day $DAY ==="
 cd src
 
-# Compiler les utilitaires si nécessaire
-if [ ! -f "aoc2026/utils/Point2D.class" ] || \
-   [ "aoc2026/utils/Point2D.java" -nt "aoc2026/utils/Point2D.class" ]; then
+# Compiler les utilitaires si l'un d'eux a changé (ou n'a jamais été compilé)
+NEED_UTILS=0
+for f in aoc2026/utils/*.java; do
+    [ "$f" -nt "${f%.java}.class" ] && NEED_UTILS=1   # vrai aussi si le .class n'existe pas
+done
+if [ $NEED_UTILS -eq 1 ]; then
     echo "Compiling utilities..."
     javac aoc2026/utils/*.java
 fi

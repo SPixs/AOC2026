@@ -31,10 +31,18 @@ public class DirectedGraph<T> implements Iterable<Node<T>> {
         return nodes.containsKey(id);
     }
 
-    /** Ajoute l'arc from -> to (les nœuds sont créés si besoin). */
-    public void addEdge(T from, T to) {
-        node(from).link(node(to));
+    /**
+     * Ajoute l'arc from -> to (les nœuds sont créés si besoin). Comme dans UndirectedGraph,
+     * un arc déjà présent est ignoré : pas d'arcs multiples (countPaths ne les compte donc qu'une fois).
+     * @return false si l'arc existait déjà
+     */
+    public boolean addEdge(T from, T to) {
+        Node<T> a = node(from);
+        Node<T> b = node(to);
+        if (a.isLinkedTo(b)) return false;
+        a.link(b);
         edgeCount++;
+        return true;
     }
 
     /** Ajoute les arcs from -> chaque élément de to (from est créé même si to est vide). */
@@ -124,9 +132,25 @@ public class DirectedGraph<T> implements Iterable<Node<T>> {
         return descendants(from).contains(to);
     }
 
-    /** Distance (en arcs) de from à chaque nœud atteignable, from compris (0). */
-    public Map<T, Long> distancesFrom(T from) {
-        return Graph.bfsAll(from, this::childIds);
+    /** Distance (en arcs) de from à chaque nœud atteignable, from compris (0) ; vide si from est absent. */
+    public Map<T, Integer> distancesFrom(T from) {
+        Map<T, Integer> dist = new LinkedHashMap<>();
+        Node<T> start = nodes.get(from);
+        if (start == null) return dist;
+        Deque<Node<T>> queue = new ArrayDeque<>();
+        dist.put(from, 0);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            Node<T> n = queue.poll();
+            int d = dist.get(n.id());
+            for (Node<T> c : n.children()) {
+                if (!dist.containsKey(c.id())) {
+                    dist.put(c.id(), d + 1);
+                    queue.add(c);
+                }
+            }
+        }
+        return dist;
     }
 
     /**

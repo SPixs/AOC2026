@@ -107,7 +107,7 @@ public class Point2D implements Comparable<Point2D> {
         return new Point2D(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()));
     }
 
-    public static Point2D ORIGIN = new Point2D(0, 0);
+    public static final Point2D ORIGIN = new Point2D(0, 0);
 
     @Override
     public int hashCode() {

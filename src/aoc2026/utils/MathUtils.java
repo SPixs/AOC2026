@@ -22,22 +22,26 @@ public class MathUtils {
         return a;
     }
 
+    /** PPCM ; vaut 0 si a ou b vaut 0. */
     public static long lcm(long a, long b) {
+        if (a == 0 || b == 0) return 0;
         return Math.abs(a / gcd(a, b) * b);
     }
 
+    /** PGCD de plusieurs valeurs (0 pour une liste vide, élément neutre). */
     public static long gcd(long... values) {
-        long result = values[0];
-        for (int i = 1; i < values.length; i++) {
-            result = gcd(result, values[i]);
+        long result = 0;
+        for (long v : values) {
+            result = gcd(result, v);
         }
         return result;
     }
 
+    /** PPCM de plusieurs valeurs (1 pour une liste vide, élément neutre, comme lcm(Collection)). */
     public static long lcm(long... values) {
-        long result = values[0];
-        for (int i = 1; i < values.length; i++) {
-            result = lcm(result, values[i]);
+        long result = 1;
+        for (long v : values) {
+            result = lcm(result, v);
         }
         return result;
     }
@@ -52,35 +56,54 @@ public class MathUtils {
      * Modulo positif (contrairement à % qui peut être négatif).
      */
     public static long mod(long a, long m) {
-        return ((a % m) + m) % m;
+        return Math.floorMod(a, m);   // ((a % m) + m) % m déborderait pour m > Long.MAX_VALUE / 2
     }
 
     public static int mod(int a, int m) {
-        return ((a % m) + m) % m;
+        return Math.floorMod(a, m);
     }
 
     /**
-     * Exponentiation modulaire rapide: (base^exp) % mod
+     * Produit modulaire (a * b) mod m, dans [0, m[, sans débordement même pour m proche de Long.MAX_VALUE.
+     */
+    public static long mulMod(long a, long b, long m) {
+        a = mod(a, m);
+        b = mod(b, m);
+        if (Math.multiplyHigh(a, b) == 0 && a * b >= 0) {
+            return (a * b) % m;
+        }
+        return BigInteger.valueOf(a).multiply(BigInteger.valueOf(b)).mod(BigInteger.valueOf(m)).longValue();
+    }
+
+    /**
+     * Exponentiation modulaire rapide: (base^exp) % mod, dans [0, mod[.
+     * Pas de débordement, même pour mod > 3·10^9 ; base peut être négative.
      */
     public static long modPow(long base, long exp, long mod) {
-        long result = 1;
-        base = base % mod;
+        if (exp < 0) throw new IllegalArgumentException("Exposant négatif : " + exp);
+        long result = mod(1, mod);
+        base = mod(base, mod);
         while (exp > 0) {
             if ((exp & 1) == 1) {
-                result = (result * base) % mod;
+                result = mulMod(result, base, mod);
             }
             exp >>= 1;
-            base = (base * base) % mod;
+            base = mulMod(base, base, mod);
         }
         return result;
     }
 
     /**
-     * Inverse modulaire (pour mod premier).
-     * a^(-1) mod p = a^(p-2) mod p (Fermat's little theorem)
+     * Inverse modulaire : x tel que a*x ≡ 1 (mod m), dans [0, m[.
+     * Valable pour tout m (premier ou non) dès que gcd(a, m) = 1 (Euclide étendu).
+     * @throws ArithmeticException si a n'est pas inversible modulo m
      */
-    public static long modInverse(long a, long p) {
-        return modPow(a, p - 2, p);
+    public static long modInverse(long a, long m) {
+        long[] ext = extendedGcd(mod(a, m), m);
+        if (ext[0] != 1) {
+            throw new ArithmeticException(a + " n'est pas inversible modulo " + m);
+        }
+        return mod(ext[1], m);
     }
 
     /**
@@ -105,14 +128,17 @@ public class MathUtils {
      * Trouve x tel que x ≡ a1 (mod m1) et x ≡ a2 (mod m2)
      */
     public static long crt(long a1, long m1, long a2, long m2) {
+        a1 = mod(a1, m1);
+        a2 = mod(a2, m2);
         long[] ext = extendedGcd(m1, m2);
         long gcd = ext[0];
         if ((a2 - a1) % gcd != 0) {
             throw new IllegalArgumentException("No solution exists");
         }
-        long lcm = m1 / gcd * m2;
-        long x = mod(a1 + m1 * ((a2 - a1) / gcd * ext[1]), lcm);
-        return x;
+        long m2g = m2 / gcd;
+        // k = (a2 - a1)/gcd * inverse(m1/gcd) mod m2/gcd, calculé sans débordement
+        long k = mulMod((a2 - a1) / gcd, ext[1], m2g);
+        return a1 + m1 * k;   // < m1 * m2g = lcm : pas de débordement si le lcm tient dans un long
     }
 
     /**
@@ -192,22 +218,36 @@ public class MathUtils {
 
     // ========== LINEAR PROGRAMMING (SIMPLEX) ==========
 
+    /** En dessous de cette valeur absolue, un coefficient du simplexe est considéré comme nul. */
+    private static final double SIMPLEX_EPS = 1e-9;
+
     /**
      * Résout un problème de programmation linéaire par la méthode du Simplex.
      * Minimise sum(x) sous les contraintes Ax = b, x >= 0.
      *
      * @param A matrice des contraintes (m lignes, n colonnes)
      * @param b vecteur des contraintes (m éléments)
-     * @return solution optimale x (n éléments), ou null si pas de solution
+     * @return solution optimale x (n éléments), ou null si pas de solution (infaisable ou non borné)
      */
     public static double[] simplex(double[][] A, double[] b) {
-        int m = A.length;      // contraintes
-        int n = A[0].length;   // variables
+        double[] ones = new double[A[0].length];
+        java.util.Arrays.fill(ones, 1.0);
+        return simplex(A, b, ones);
+    }
 
-        // Phase 1: Trouver une solution réalisable avec variables artificielles
+    /**
+     * Simplex avec objectif personnalisé, en deux phases (variables artificielles, règle de Bland).
+     * Minimise c'x sous les contraintes Ax = b, x >= 0.
+     *
+     * @return solution optimale x (n éléments), ou null si pas de solution (infaisable ou non borné)
+     */
+    public static double[] simplex(double[][] A, double[] b, double[] c) {
+        int m = A.length;
+        int n = A[0].length;
         int totalVars = n + m;
-        double[][] tableau = new double[m + 1][totalVars + 1];
 
+        // Phase 1 : une variable artificielle par ligne (b ramené >= 0), on minimise leur somme
+        double[][] tableau = new double[m + 1][totalVars + 1];
         for (int i = 0; i < m; i++) {
             double sign = b[i] >= 0 ? 1 : -1;
             for (int j = 0; j < n; j++) {
@@ -216,12 +256,12 @@ public class MathUtils {
             tableau[i][n + i] = 1;
             tableau[i][totalVars] = sign * b[i];
         }
-
-        // Objectif phase 1: minimiser sum des artificielles
+        // Ligne objectif = somme des artificielles, exprimée hors base (coût réduit nul pour les artificielles)
         for (int i = 0; i < m; i++) {
-            for (int j = 0; j <= totalVars; j++) {
+            for (int j = 0; j < n; j++) {
                 tableau[m][j] -= tableau[i][j];
             }
+            tableau[m][totalVars] -= tableau[i][totalVars];
         }
 
         int[] basis = new int[m];
@@ -229,60 +269,33 @@ public class MathUtils {
             basis[i] = n + i;
         }
 
-        if (!runSimplex(tableau, basis, totalVars)) {
-            return null;
+        runSimplex(tableau, basis, totalVars);   // jamais non borné : la somme des artificielles est >= 0
+
+        double scale = 1;
+        for (double v : b) scale = Math.max(scale, Math.abs(v));
+        if (-tableau[m][totalVars] > 1e-7 * scale) {
+            return null; // Infaisable : les artificielles ne peuvent pas toutes s'annuler
         }
 
-        // Vérifier infaisabilité en sommant les artificielles en base
-        double artSum = 0;
+        // Sortir de la base les artificielles restantes (dégénérées, à 0) ; une ligne sans pivot possible est redondante
         for (int i = 0; i < m; i++) {
             if (basis[i] >= n) {
-                artSum += Math.abs(tableau[i][totalVars]);
-            }
-        }
-        if (artSum > 1e-9) {
-            return null; // Pas de solution réalisable (artificielles non nulles)
-        }
-
-        // Éliminer les artificielles de la base (même dégénérées)
-        for (int i = 0; i < m; i++) {
-            if (basis[i] >= n) {
-                // Trouver une variable originale pour pivoter
                 for (int j = 0; j < n; j++) {
-                    if (Math.abs(tableau[i][j]) > 1e-9) {
-                        // Pivot sur (i, j)
-                        basis[i] = j;
-                        double pivotVal = tableau[i][j];
-                        for (int k = 0; k <= totalVars; k++) {
-                            tableau[i][k] /= pivotVal;
-                        }
-                        for (int ii = 0; ii <= m; ii++) {
-                            if (ii != i) {
-                                double factor = tableau[ii][j];
-                                for (int k = 0; k <= totalVars; k++) {
-                                    tableau[ii][k] -= factor * tableau[i][k];
-                                }
-                            }
-                        }
+                    if (Math.abs(tableau[i][j]) > SIMPLEX_EPS) {
+                        pivot(tableau, basis, i, j);
                         break;
                     }
                 }
             }
         }
 
-        // Phase 2: Optimiser l'objectif original
+        // Phase 2 : objectif c sur les seules variables originales
         double[][] tableau2 = new double[m + 1][n + 1];
         for (int i = 0; i < m; i++) {
             System.arraycopy(tableau[i], 0, tableau2[i], 0, n);
             tableau2[i][n] = tableau[i][totalVars];
         }
-
-        // Objectif: minimiser sum(x)
-        for (int j = 0; j < n; j++) {
-            tableau2[m][j] = 1.0;
-        }
-
-        // Éliminer les variables de base de l'objectif
+        System.arraycopy(c, 0, tableau2[m], 0, n);
         for (int i = 0; i < m; i++) {
             if (basis[i] < n) {
                 double coef = tableau2[m][basis[i]];
@@ -293,7 +306,7 @@ public class MathUtils {
         }
 
         if (!runSimplex(tableau2, basis, n)) {
-            return null;
+            return null; // Non borné
         }
 
         double[] solution = new double[n];
@@ -302,94 +315,26 @@ public class MathUtils {
                 solution[basis[i]] = tableau2[i][n];
             }
         }
-
         return solution;
     }
 
     /**
-     * Simplex avec objectif personnalisé.
-     * Minimise c'x sous les contraintes Ax = b, x >= 0.
+     * Itère jusqu'à l'optimum. Règle de Bland (plus petit indice entrant, puis sortant) :
+     * pas de cyclage sur les problèmes dégénérés.
+     * @return false si le problème est non borné
      */
-    public static double[] simplex(double[][] A, double[] b, double[] c) {
-        int m = A.length;
-        int n = A[0].length;
-
-        int totalVars = n + m;
-        double[][] tableau = new double[m + 1][totalVars + 1];
-
-        for (int i = 0; i < m; i++) {
-            double sign = b[i] >= 0 ? 1 : -1;
-            for (int j = 0; j < n; j++) {
-                tableau[i][j] = sign * A[i][j];
-            }
-            tableau[i][n + i] = 1;
-            tableau[i][totalVars] = sign * b[i];
-        }
-
-        for (int i = 0; i < m; i++) {
-            for (int j = 0; j <= totalVars; j++) {
-                tableau[m][j] -= tableau[i][j];
-            }
-        }
-
-        int[] basis = new int[m];
-        for (int i = 0; i < m; i++) {
-            basis[i] = n + i;
-        }
-
-        if (!runSimplex(tableau, basis, totalVars)) {
-            return null;
-        }
-
-        if (Math.abs(tableau[m][totalVars]) > 1e-9) {
-            return null;
-        }
-
-        double[][] tableau2 = new double[m + 1][n + 1];
-        for (int i = 0; i < m; i++) {
-            System.arraycopy(tableau[i], 0, tableau2[i], 0, n);
-            tableau2[i][n] = tableau[i][totalVars];
-        }
-
-        System.arraycopy(c, 0, tableau2[m], 0, n);
-
-        for (int i = 0; i < m; i++) {
-            if (basis[i] < n) {
-                double coef = tableau2[m][basis[i]];
-                for (int j = 0; j <= n; j++) {
-                    tableau2[m][j] -= coef * tableau2[i][j];
-                }
-            }
-        }
-
-        if (!runSimplex(tableau2, basis, n)) {
-            return null;
-        }
-
-        double[] solution = new double[n];
-        for (int i = 0; i < m; i++) {
-            if (basis[i] < n) {
-                solution[basis[i]] = tableau2[i][n];
-            }
-        }
-
-        return solution;
-    }
-
     private static boolean runSimplex(double[][] tableau, int[] basis, int numVars) {
         int m = basis.length;
         int lastCol = tableau[0].length - 1;
 
         while (true) {
             int pivotCol = -1;
-            double minVal = -1e-9;
             for (int j = 0; j < numVars; j++) {
-                if (tableau[m][j] < minVal) {
-                    minVal = tableau[m][j];
+                if (tableau[m][j] < -SIMPLEX_EPS) {
                     pivotCol = j;
+                    break;
                 }
             }
-
             if (pivotCol == -1) {
                 return true;
             }
@@ -397,28 +342,33 @@ public class MathUtils {
             int pivotRow = -1;
             double minRatio = Double.MAX_VALUE;
             for (int i = 0; i < m; i++) {
-                if (tableau[i][pivotCol] > 1e-9) {
+                if (tableau[i][pivotCol] > SIMPLEX_EPS) {
                     double ratio = tableau[i][lastCol] / tableau[i][pivotCol];
-                    if (ratio < minRatio) {
-                        minRatio = ratio;
+                    if (ratio < minRatio - SIMPLEX_EPS
+                            || (ratio < minRatio + SIMPLEX_EPS && basis[i] < basis[pivotRow])) {
+                        minRatio = Math.min(minRatio, ratio);
                         pivotRow = i;
                     }
                 }
             }
-
             if (pivotRow == -1) {
                 return false;
             }
+            pivot(tableau, basis, pivotRow, pivotCol);
+        }
+    }
 
-            basis[pivotRow] = pivotCol;
-            double pivotVal = tableau[pivotRow][pivotCol];
-            for (int j = 0; j <= lastCol; j++) {
-                tableau[pivotRow][j] /= pivotVal;
-            }
-
-            for (int i = 0; i <= m; i++) {
-                if (i != pivotRow) {
-                    double factor = tableau[i][pivotCol];
+    private static void pivot(double[][] tableau, int[] basis, int pivotRow, int pivotCol) {
+        int lastCol = tableau[0].length - 1;
+        basis[pivotRow] = pivotCol;
+        double pivotVal = tableau[pivotRow][pivotCol];
+        for (int j = 0; j <= lastCol; j++) {
+            tableau[pivotRow][j] /= pivotVal;
+        }
+        for (int i = 0; i < tableau.length; i++) {
+            if (i != pivotRow) {
+                double factor = tableau[i][pivotCol];
+                if (factor != 0) {
                     for (int j = 0; j <= lastCol; j++) {
                         tableau[i][j] -= factor * tableau[pivotRow][j];
                     }

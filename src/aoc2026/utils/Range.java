@@ -5,6 +5,8 @@ import java.util.*;
 /**
  * Classe pour manipuler des intervalles/ranges.
  * Utile pour les puzzles de mapping et intersection.
+ * Un Range n'est jamais vide (start <= end) : les opérations qui peuvent donner
+ * un résultat vide renvoient un Optional ou une liste.
  */
 public record Range(long start, long end) implements Comparable<Range> {
 
@@ -35,10 +37,6 @@ public record Range(long start, long end) implements Comparable<Range> {
 
     public long length() {
         return end - start + 1;
-    }
-
-    public boolean isEmpty() {
-        return start > end;
     }
 
     public boolean contains(long value) {
@@ -104,10 +102,31 @@ public record Range(long start, long end) implements Comparable<Range> {
     }
 
     /**
-     * Shift le range par un delta.
+     * Shift le range par un delta : image de x -> x + delta.
      */
     public Range shift(long delta) {
         return new Range(start + delta, end + delta);
+    }
+
+    /**
+     * Image par la symétrie x -> pivot - x : [pivot - end, pivot - start].
+     */
+    public Range reflect(long pivot) {
+        return new Range(pivot - end, pivot - start);
+    }
+
+    /**
+     * Partie du range <= max (vide si start > max).
+     */
+    public Optional<Range> atMost(long max) {
+        return start > max ? Optional.empty() : Optional.of(new Range(start, Math.min(end, max)));
+    }
+
+    /**
+     * Partie du range >= min (vide si end < min).
+     */
+    public Optional<Range> atLeast(long min) {
+        return end < min ? Optional.empty() : Optional.of(new Range(Math.max(start, min), end));
     }
 
     /**
@@ -132,9 +151,10 @@ public record Range(long start, long end) implements Comparable<Range> {
 
     /**
      * Fusionne une liste de ranges (combine les overlapping/adjacent).
+     * Retourne toujours une nouvelle liste modifiable, triée.
      */
     public static List<Range> merge(List<Range> ranges) {
-        if (ranges.isEmpty()) return List.of();
+        if (ranges.isEmpty()) return new ArrayList<>();
 
         List<Range> sorted = new ArrayList<>(ranges);
         sorted.sort(Comparator.naturalOrder());

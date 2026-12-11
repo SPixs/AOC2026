@@ -17,10 +17,11 @@ public class StringUtils {
     }
 
     /**
-     * Compte les occurrences d'une substring.
+     * Compte les occurrences d'une substring (sans overlap).
      */
-    public static int count(String s, String sub) {
-        int count = 0;
+    public static long count(String s, String sub) {
+        requireNonEmpty(sub);
+        long count = 0;
         int idx = 0;
         while ((idx = s.indexOf(sub, idx)) != -1) {
             count++;
@@ -32,14 +33,19 @@ public class StringUtils {
     /**
      * Compte les occurrences (avec overlap).
      */
-    public static int countOverlapping(String s, String sub) {
-        int count = 0;
+    public static long countOverlapping(String s, String sub) {
+        requireNonEmpty(sub);
+        long count = 0;
         int idx = 0;
         while ((idx = s.indexOf(sub, idx)) != -1) {
             count++;
             idx++;
         }
         return count;
+    }
+
+    private static void requireNonEmpty(String sub) {
+        if (sub.isEmpty()) throw new IllegalArgumentException("Sous-chaîne vide : nombre d'occurrences non défini");
     }
 
     // ========== TRANSFORMATION ==========
@@ -52,18 +58,20 @@ public class StringUtils {
     }
 
     /**
-     * Rote une string de n positions vers la gauche.
+     * Rote une string de n positions vers la gauche (n négatif : vers la droite).
      */
     public static String rotateLeft(String s, int n) {
-        n = n % s.length();
+        if (s.isEmpty()) return s;
+        n = Math.floorMod(n, s.length());
         return s.substring(n) + s.substring(0, n);
     }
 
     /**
-     * Rote une string de n positions vers la droite.
+     * Rote une string de n positions vers la droite (n négatif : vers la gauche).
      */
     public static String rotateRight(String s, int n) {
-        return rotateLeft(s, s.length() - (n % s.length()));
+        if (s.isEmpty()) return s;
+        return rotateLeft(s, -Math.floorMod(n, s.length()));
     }
 
     /**
@@ -139,6 +147,7 @@ public class StringUtils {
      * Split en chunks de taille fixe.
      */
     public static List<String> chunk(String s, int size) {
+        if (size <= 0) throw new IllegalArgumentException("Taille de chunk invalide : " + size);
         List<String> chunks = new ArrayList<>();
         for (int i = 0; i < s.length(); i += size) {
             chunks.add(s.substring(i, Math.min(i + size, s.length())));

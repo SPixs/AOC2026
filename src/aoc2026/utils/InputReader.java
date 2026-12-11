@@ -44,7 +44,7 @@ public class InputReader {
     }
 
     /**
-     * Lit le fichier et retourne un Stream de lignes.
+     * Lit le fichier et retourne un Stream de lignes (à fermer : try-with-resources).
      */
     public static Stream<String> streamLines(String filename) {
         try {
@@ -89,11 +89,18 @@ public class InputReader {
     // ========== PARSING NUMBERS ==========
 
     /**
-     * Extrait tous les entiers d'une ligne.
+     * Nombres signés. Attention : dans "3-5" (un intervalle), le tiret est lu comme un signe
+     * et on obtient 3 et -5 ; utiliser extractNaturals pour ce cas.
+     */
+    private static final Pattern SIGNED = Pattern.compile("-?\\d+");
+    private static final Pattern NATURAL = Pattern.compile("\\d+");
+
+    /**
+     * Extrait tous les entiers (signés) d'une ligne.
      */
     public static List<Integer> extractInts(String line) {
         List<Integer> numbers = new ArrayList<>();
-        Matcher m = Pattern.compile("-?\\d+").matcher(line);
+        Matcher m = SIGNED.matcher(line);
         while (m.find()) {
             numbers.add(Integer.parseInt(m.group()));
         }
@@ -105,7 +112,7 @@ public class InputReader {
      */
     public static List<Long> extractLongs(String line) {
         List<Long> numbers = new ArrayList<>();
-        Matcher m = Pattern.compile("-?\\d+").matcher(line);
+        Matcher m = SIGNED.matcher(line);
         while (m.find()) {
             numbers.add(Long.parseLong(m.group()));
         }
@@ -116,11 +123,34 @@ public class InputReader {
      * Extrait le premier entier d'une ligne.
      */
     public static int extractInt(String line) {
-        Matcher m = Pattern.compile("-?\\d+").matcher(line);
+        Matcher m = SIGNED.matcher(line);
         if (m.find()) {
             return Integer.parseInt(m.group());
         }
         throw new IllegalArgumentException("No integer found in: " + line);
+    }
+
+    /**
+     * Extrait le premier long d'une ligne.
+     */
+    public static long extractLong(String line) {
+        Matcher m = SIGNED.matcher(line);
+        if (m.find()) {
+            return Long.parseLong(m.group());
+        }
+        throw new IllegalArgumentException("No integer found in: " + line);
+    }
+
+    /**
+     * Extrait tous les entiers positifs d'une ligne, sans signe : "3-5" donne 3 et 5.
+     */
+    public static List<Long> extractNaturals(String line) {
+        List<Long> numbers = new ArrayList<>();
+        Matcher m = NATURAL.matcher(line);
+        while (m.find()) {
+            numbers.add(Long.parseLong(m.group()));
+        }
+        return numbers;
     }
 
     /**

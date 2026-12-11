@@ -166,9 +166,10 @@ public class Grid<T> {
     // ========== STATIC FACTORIES ==========
 
     // Parser depuis List<String> en Grid<Character>
+    // (largeur = ligne la plus longue ; les cases manquantes des lignes courtes restent null)
     public static Grid<Character> fromLines(List<String> lines) {
         int height = lines.size();
-        int width = lines.isEmpty() ? 0 : lines.get(0).length();
+        int width = maxLength(lines);
         Grid<Character> grid = new Grid<>(width, height);
         for (int y = 0; y < height; y++) {
             String line = lines.get(y);
@@ -182,7 +183,7 @@ public class Grid<T> {
     // Parser avec conversion custom
     public static <T> Grid<T> fromLines(List<String> lines, Function<Character, T> mapper) {
         int height = lines.size();
-        int width = lines.isEmpty() ? 0 : lines.get(0).length();
+        int width = maxLength(lines);
         Grid<T> grid = new Grid<>(width, height);
         for (int y = 0; y < height; y++) {
             String line = lines.get(y);
@@ -191,6 +192,10 @@ public class Grid<T> {
             }
         }
         return grid;
+    }
+
+    private static int maxLength(List<String> lines) {
+        return lines.stream().mapToInt(String::length).max().orElse(0);
     }
 
     // Parser en Grid<Integer> (chiffres 0-9)
